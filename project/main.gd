@@ -32,6 +32,7 @@ var hud_gear: Label
 var hud_lap: Label
 var hud_msg: Label
 var rpm_bar: ColorRect
+var shot_frames := 0
 
 func mat(c: Color, rough := 0.55, metal := 0.1) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -155,7 +156,7 @@ func build_track() -> void:
 	add_child(grass)
 	build_start()
 	build_pit()
-	grandstand(40, 1)
+	grandstand(150, 1)
 	grandstand(300, -1)
 	grandstand(560, 1)
 	grandstand(760, -1)
@@ -206,6 +207,7 @@ func ribbon(off0: float, off1: float, y: float, color_fn: Callable) -> void:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	add_child(mi)
 
@@ -425,25 +427,25 @@ func build_hud() -> void:
 	layer.add_child(hud_lap)
 	hud_speed = Label.new()
 	hud_speed.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hud_speed.position = Vector2(-230, -150)
+	hud_speed.position = Vector2(-260, -170)
 	hud_speed.add_theme_font_size_override("font_size", 58)
 	hud_speed.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	layer.add_child(hud_speed)
 	hud_gear = Label.new()
 	hud_gear.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hud_gear.position = Vector2(-230, -78)
+	hud_gear.position = Vector2(-260, -62)
 	hud_gear.add_theme_font_size_override("font_size", 24)
 	layer.add_child(hud_gear)
 	var bar_bg := ColorRect.new()
 	bar_bg.color = Color(0, 0, 0, 0.5)
 	bar_bg.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	bar_bg.position = Vector2(-230, -102)
+	bar_bg.position = Vector2(-260, -92)
 	bar_bg.size = Vector2(200, 10)
 	layer.add_child(bar_bg)
 	rpm_bar = ColorRect.new()
 	rpm_bar.color = Color(0.18, 0.9, 0.42)
 	rpm_bar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	rpm_bar.position = Vector2(-230, -102)
+	rpm_bar.position = Vector2(-260, -92)
 	rpm_bar.size = Vector2(20, 10)
 	layer.add_child(rpm_bar)
 	var ver := Label.new()
@@ -499,6 +501,16 @@ func fmt(t: float) -> String:
 	return "%d:%04.1f" % [m, s]
 
 func _process(dt: float) -> void:
+	if "--shot" in OS.get_cmdline_user_args():
+		shot_frames += 1
+		if shot_frames == 5:
+			started = true
+			hud_msg.visible = false
+			speed = 55.0
+		if shot_frames == 16:
+			var img := get_viewport().get_texture().get_image()
+			img.save_png(OS.get_user_data_dir() + "/f1-shot.png")
+			get_tree().quit()
 	dt = minf(dt, 0.05)
 	var gas: bool = Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W) or touch["gas"]
 	var brk: bool = Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S) or touch["brk"]
@@ -571,7 +583,7 @@ func _process(dt: float) -> void:
 	rpm_bar.color = Color(1, 0.16, 0.16) if rpm > 13500 else (Color(1, 0.82, 0.12) if rpm > 10500 else Color(0.18, 0.9, 0.42))
 	hud_lap.text = "🏁 LAP %d   %s   BEST %s" % [lap, fmt(lap_time), fmt(best_time) if best_time > 0 else "--"]
 	# chase camera
-	var back := Vector3(pos.x - sin(heading) * 11.5, 4.6, pos.z - cos(heading) * 11.5)
+	var back := Vector3(pos.x - sin(heading) * 9.5, 3.7, pos.z - cos(heading) * 9.5)
 	cam_pos = cam_pos.lerp(back, minf(1.0, dt * 4.2))
 	camera.position = cam_pos
 	camera.look_at(Vector3(pos.x + sin(heading) * 9.0, 1.1, pos.z + cos(heading) * 9.0), Vector3.UP)
